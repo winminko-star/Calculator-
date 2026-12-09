@@ -438,6 +438,35 @@ export default function Drawing2D() {
       return ids;
     });
   };
+    // NEW: Select point from A, B, C... list
+  const selectPointFromList = (p) => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+
+    const rect = canvas.getBoundingClientRect();
+    const { wCss, hCss } = sizeRef.current;
+
+    const clientX =
+      rect.left + wCss / 2 + p.x * zoom + tx;
+
+    const clientY =
+      rect.top + hCss / 2 - p.y * zoom + ty;
+
+    const pointerId = -1;
+
+    pointers.current.set(pointerId, {
+      x: clientX,
+      y: clientY,
+      t: Date.now()
+    });
+
+    onPointerUp({
+      pointerId,
+      clientX,
+      clientY,
+      currentTarget: canvas
+    });
+  };
 
   const saveToFirebase = async () => {
   const pwd = prompt("Enter password to save:");
@@ -561,6 +590,51 @@ export default function Drawing2D() {
             <span className="small">{MIN_S}</span><span className="small">0</span><span className="small">{MAX_S}</span>
           </div>
         </div>
+      </div>
+          {/* NEW: Point Selection Buttons */}
+      <div
+        className="card"
+        style={{ display:"grid", gap:8 }}
+      >
+        <div className="page-title">
+          Select Point
+        </div>
+
+        <div
+          style={{
+            display:"flex",
+            flexWrap:"wrap",
+            gap:8
+          }}
+        >
+          {points.map((p) => (
+            <button
+              key={p.id}
+              className="btn"
+              disabled={mode === "eraseLine"}
+              onClick={() => selectPointFromList(p)}
+              style={{
+                minWidth:45,
+                background: selected.includes(p.id)
+                  ? "#16a34a"
+                  : "#64748b",
+                opacity: mode === "eraseLine" ? 0.5 : 1
+              }}
+            >
+              {p.label}
+            </button>
+          ))}
+        </div>
+
+        {selected.length > 0 && (
+          <div className="small">
+            Selected:{" "}
+            {selected
+              .map(id => points.find(p => p.id === id)?.label)
+              .filter(Boolean)
+              .join(" → ")}
+          </div>
+        )}
       </div>
 
       {/* Controls */}
